@@ -17,6 +17,7 @@ type Research = {
   caveats?: string;
   repos?: string[];
   tags?: string[];
+  nextStep?: string;
 };
 type Repo = { repo: string; vis: string; updated: string; state: string; summary: string };
 type Category = { name: string; repos: Repo[] };
@@ -34,6 +35,8 @@ type Catalog = {
 const STATUS: Record<string, { label: string; cls: string; rank: number }> = {
   published: { label: "Published", cls: "bg-emerald-600 text-white", rank: 0 },
   accepted: { label: "Accepted", cls: "bg-emerald-500/15 text-emerald-600", rank: 1 },
+  revision: { label: "Revision due", cls: "bg-rose-600 text-white", rank: 2 },
+  desk: { label: "Needs work", cls: "bg-orange-500/20 text-orange-600", rank: 5 },
   review: { label: "Under review", cls: "bg-sky-500/15 text-sky-600", rank: 2 },
   submitted: { label: "Submitted", cls: "bg-indigo-500/15 text-indigo-500", rank: 3 },
   draft: { label: "Draft ready", cls: "bg-amber-500/15 text-amber-600", rank: 4 },
@@ -126,6 +129,12 @@ function ResearchCard({ r }: { r: Research }) {
               ))}
             </ul>
           )}
+          {r.nextStep && (
+            <p className="text-xs rounded border border-orange-500/40 bg-orange-500/10 p-2">
+              <span className="font-semibold">Next step: </span>
+              {r.nextStep}
+            </p>
+          )}
           {r.caveats && (
             <p className="text-xs rounded border border-amber-500/40 bg-amber-500/10 p-2">
               <span className="font-semibold">Careful: </span>
@@ -194,11 +203,11 @@ function Locked({ onOpen }: { onOpen: (c: Catalog) => void }) {
   );
 }
 
-const TABS = ["Research", "Repositories", "Competitions", "To fix"] as const;
+const TABS = ["Needs work", "Research", "Repositories", "Competitions", "To fix"] as const;
 
 export default function Vault() {
   const [data, setData] = useState<Catalog | null>(null);
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Research");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Needs work");
   const [q, setQ] = useState("");
   const [area, setArea] = useState("All");
   const [status, setStatus] = useState("All");
@@ -242,7 +251,7 @@ export default function Vault() {
           ["Research projects", data.research.length],
           ["Published / accepted", (counts.published ?? 0) + (counts.accepted ?? 0)],
           ["Under review / submitted", (counts.review ?? 0) + (counts.submitted ?? 0)],
-          ["In progress", (counts.progress ?? 0) + (counts.draft ?? 0) + (counts.idea ?? 0)],
+          ["Needs work", (counts.desk ?? 0) + (counts.revision ?? 0)],
           ["Repositories", repoCount],
         ].map(([k, v]) => (
           <div key={k as string} className="rounded-lg border border-[var(--border)] p-3">
@@ -302,6 +311,17 @@ export default function Vault() {
             ))}
           </div>
         </>
+      )}
+
+      {tab === "Needs work" && (
+        <div className="grid md:grid-cols-2 gap-3 items-start">
+          {data.research
+            .filter((r) => r.status === "revision" || r.status === "desk")
+            .sort((a, b) => (STATUS[a.status]?.rank ?? 9) - (STATUS[b.status]?.rank ?? 9))
+            .map((r) => (
+              <ResearchCard key={r.id} r={r} />
+            ))}
+        </div>
       )}
 
       {tab === "Repositories" && (
